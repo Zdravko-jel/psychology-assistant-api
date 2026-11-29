@@ -9,6 +9,7 @@ namespace PsychologyAssistant.Controllers
 {
     [Route("api/symptoms")]
     [ApiController]
+    [Authorize]
     public class SymptomController : ControllerBase
     {
         private readonly ISymptomRepo _symptomRepo;

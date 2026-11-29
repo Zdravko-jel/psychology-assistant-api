@@ -1,11 +1,15 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using PsychologyAssistant.DTOs.Note;
 using PsychologyAssistant.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace PsychologyAssistant.Controllers
 {
     [ApiController]
     [Route("api/notes")]
+    [Authorize]
     public class NoteController : ControllerBase
     {
         private readonly INoteRepo _noteRepo;

@@ -1,14 +1,19 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using PsychologyAssistant.DTOs.Patient;
 using PsychologyAssistant.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace PsychologyAssistant.Controllers
 {
     [ApiController]
     [Route("api/patients")]
+    [Authorize]
     public class PatientController : ControllerBase
     {
         private readonly IPatientRepo _patientRepo;
+        private string? CurrentUserId => User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         public PatientController(IPatientRepo patientRepo)
         {
@@ -21,6 +26,13 @@ namespace PsychologyAssistant.Controllers
             return Ok(patients);
         }
 
+        [HttpGet("mine")]
+        public async Task<IActionResult> GetMine()
+        {
+            if(CurrentUserId is not string userId) return Unauthorized();
+            return Ok(await _patientRepo.GetAllForUser(userId));
+        }
+
         [HttpGet("byuser/{userId}")]
         public async Task<IActionResult> GetPatientsByUserId([FromRoute]string userId)
         {
@@ -31,7 +43,8 @@ namespace PsychologyAssistant.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetPatientById([FromRoute]int id)
         {
-            var patient = await _patientRepo.GetById(id);
+            if (CurrentUserId is not string userId) return Unauthorized();
+            var patient = await _patientRepo.GetById(id, CurrentUserId);
             if (patient == null)
             {
                 return NotFound();
@@ -46,7 +59,9 @@ namespace PsychologyAssistant.Controllers
             {
                 return BadRequest();
             }
-            var createdPatient = await _patientRepo.Create(patient);
+
+            if (CurrentUserId is not string userId) return Unauthorized();
+            var createdPatient = await _patientRepo.Create(patient, CurrentUserId);
             return CreatedAtAction(nameof(GetPatientById), new { id = createdPatient.Id }, createdPatient);
         }
 
@@ -57,7 +72,8 @@ namespace PsychologyAssistant.Controllers
             {
                 return BadRequest();
             }
-            var updatedPatient = await _patientRepo.Update(id, patient);
+            if (CurrentUserId is not string userId) return Unauthorized();
+            var updatedPatient = await _patientRepo.Update(id, patient, CurrentUserId);
             if (updatedPatient == null)
             {
                 return NotFound();

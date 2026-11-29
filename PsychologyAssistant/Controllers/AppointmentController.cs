@@ -2,11 +2,15 @@
 using PsychologyAssistant.DTOs.Appointment;
 using PsychologyAssistant.Interfaces;
 using PsychologyAssistant.Repositories;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace PsychologyAssistant.Controllers
 {
     [Route("api/appointments")]
     [ApiController]
+    [Authorize]
     public class AppointmentController : ControllerBase
     {
         private readonly IAppointmentRepo _appointmentRepo;

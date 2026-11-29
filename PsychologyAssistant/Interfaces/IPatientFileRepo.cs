@@ -5,10 +5,10 @@ namespace PsychologyAssistant.Interfaces
     public interface IPatientFileRepo
     {
         Task<List<PatientFileDto>> GetAll();
-        Task<List<PatientFileDto>> GetAllByPatient(int patientId);
+        Task<List<PatientFileDto>> GetAllByPatient(int patientId, string userId);
         Task<List<PatientFileDto>> GetAllByUser(string userId);
         Task<PatientFileDto> GetById(int id);
-        Task<PatientFileDto> Create(CreatePatientFileDto createPatientFile);
+        Task<PatientFileDto> Create(CreatePatientFileDto createPatientFile, string userId);
         Task<bool> Delete(int id);
         Task<bool> AddSymptomToFile(int id, UpdatePatientFileDto patientFileDto);
         Task<bool> RemoveSymptomToFile(int id, UpdatePatientFileDto patientFileDto);

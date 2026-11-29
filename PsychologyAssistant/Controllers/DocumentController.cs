@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using PsychologyAssistant.DTOs.Document;
 using PsychologyAssistant.Interfaces;
 
@@ -6,6 +7,7 @@ namespace PsychologyAssistant.Controllers
 {
     [Route("api/documents")]
     [ApiController]
+    [Authorize]
     public class DocumentController : ControllerBase
     {
         private readonly IDocumentRepo _documentRepo;

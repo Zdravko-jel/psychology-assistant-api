@@ -12,7 +12,7 @@ namespace PsychologyAssistant.Models
         public string? Summary { get; set; }
         public PatientFileStatus Status { get; set; }
         public DateTime? ClosedOn { get; set; }
-        public int DiagnosisId {  get; set; }
+        public int? DiagnosisId {  get; set; }
         public Diagnosis? Diagnosis { get; set; }
         public DateTime? DiagnosisAdded { get; set; }
         public List<Symptom> Symptoms { get; set; }

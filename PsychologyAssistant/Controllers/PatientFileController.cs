@@ -1,14 +1,20 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using PsychologyAssistant.DTOs.PatientFile;
 using PsychologyAssistant.Interfaces;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace PsychologyAssistant.Controllers
 {
     [ApiController]
     [Route("api/patientfile")]
+    [Authorize]
     public class PatientFileController : ControllerBase
     {
         private readonly IPatientFileRepo _patientFileRepo;
+
+        private string? CurrentUserId => User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         public PatientFileController(IPatientFileRepo patientFileRepo)
         {
@@ -27,15 +33,17 @@ namespace PsychologyAssistant.Controllers
         [HttpGet("bypatient/{id:int}")]
         public async Task<IActionResult> GetByPatient(int id)
         {
-            var files = await _patientFileRepo.GetAllByPatient(id);
+            if (CurrentUserId is not string userId) return Unauthorized();
+            var files = await _patientFileRepo.GetAllByPatient(id, userId);
             if (files == null)
                 return BadRequest();
             return Ok(files);
         }
 
-        [HttpGet("byuser/{id}")]
-        public async Task<IActionResult> GetByPatient(string id)
+        [HttpGet("byuser")]
+        public async Task<IActionResult> GetByUser()
         {
+            if (CurrentUserId is not string id) return Unauthorized();
             var files = await _patientFileRepo.GetAllByUser(id);
             if (files == null)
                 return BadRequest();
@@ -54,7 +62,8 @@ namespace PsychologyAssistant.Controllers
         [HttpPost("create")]
         public async Task<IActionResult> Create(CreatePatientFileDto createPatientFile)
         {
-            var file = await _patientFileRepo.Create(createPatientFile);
+            if (CurrentUserId is not string userId) return Unauthorized();
+            var file = await _patientFileRepo.Create(createPatientFile, userId);
             if (file == null)
                 return BadRequest();
             return Ok(file);

@@ -19,7 +19,7 @@ namespace PsychologyAssistant.Repositories
             _userManager = userManager;
         }
 
-        public async Task<PatientDto> Create(CreatePatientDto patientDto)
+        public async Task<PatientDto> Create(CreatePatientDto patientDto, string creatorId)
         {
             var patient = new Patient
             {
@@ -34,7 +34,7 @@ namespace PsychologyAssistant.Repositories
                 EmContactPhone = patientDto.EmContactPhone,
                 EmergencyContact = patientDto.EmergencyContact
             };
-            var user = await _userManager.FindByIdAsync(patientDto.CreatorId);
+            var user = await _userManager.FindByIdAsync(creatorId);
             patient.Creator = user;
             patient.CreatedAt = DateTime.Now;
             await _context.Patients.AddAsync(patient);
@@ -52,17 +52,17 @@ namespace PsychologyAssistant.Repositories
             return await _context.Patients.Include(x => x.Creator).Where(x => x.Creator.Id == userId).Select(x => x.toDto()).ToListAsync();
         }
 
-        public async Task<PatientDto> GetById(int id)
+        public async Task<PatientDto> GetById(int id, string creatorId)
         {
-            var patient = await _context.Patients.Include(x => x.Creator).FirstOrDefaultAsync(x => x.Id == id);
+            var patient = await _context.Patients.Include(x => x.Creator).Where(x => x.Creator.Id == creatorId).FirstOrDefaultAsync(x => x.Id == id);
             if(patient == null)
                 return null;
             return patient.toDto();
         }
 
-        public async Task<PatientDto> Update(int id, UpdatePatientDto patientDto)
+        public async Task<PatientDto> Update(int id, UpdatePatientDto patientDto, string creatorId)
         {
-            var patient = await _context.Patients.FirstOrDefaultAsync(x => x.Id == id);
+            var patient = await _context.Patients.Where(x => x.Creator.Id == creatorId).FirstOrDefaultAsync(x => x.Id == id);
             if (patient == null)
                 return null;
 

@@ -24,7 +24,5 @@ namespace PsychologyAssistant.DTOs.Patient
         public string EmergencyContact { get; set; }
         [Required]
         public string EmContactPhone { get; set; }
-        [Required]
-        public string CreatorId { get; set; }
     }
 }

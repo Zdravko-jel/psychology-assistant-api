@@ -2,11 +2,15 @@
 using PsychologyAssistant.DTOs.Diagnosis;
 using PsychologyAssistant.Interfaces;
 using PsychologyAssistant.Repositories;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace PsychologyAssistant.Controllers
 {
     [Route("api/diagnoses")]
     [ApiController]
+    [Authorize]
     public class DiagnosisController : ControllerBase
     {
         private readonly IDiagnosisRepo _diagnosisRepo;

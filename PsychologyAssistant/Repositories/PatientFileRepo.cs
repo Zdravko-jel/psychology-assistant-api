@@ -53,6 +53,9 @@ namespace PsychologyAssistant.Repositories
             if (session == null)
                 return false;
 
+            if (file.Sessions == null)
+                file.Sessions = new List<Session>();
+
             file.Sessions.Add(session);
             file.MoodLevels.Add((int)session.MoodLevel);
             file.AnxietyLevels.Add((int)session.AnxietyLevel);
@@ -75,6 +78,12 @@ namespace PsychologyAssistant.Repositories
 
             var symptom = await _context.Symptoms.FindAsync(patientFileDto.SymptomId);
             if (symptom == null)
+                return false;
+
+            if (file.Symptoms == null)
+                file.Symptoms = new List<Symptom>();
+
+            if (file.Symptoms.Any(s => s.Id == symptom.Id))
                 return false;
 
             file.Symptoms.Add(symptom);
@@ -121,12 +130,12 @@ namespace PsychologyAssistant.Repositories
             return true;
         }
 
-        public async Task<PatientFileDto> Create(CreatePatientFileDto createPatientFile)
+        public async Task<PatientFileDto> Create(CreatePatientFileDto createPatientFile, string userId)
         {
-            var user = await _manager.FindByIdAsync(createPatientFile.UserId);
+            var user = await _manager.FindByIdAsync(userId);
             if (user == null)
                 return null;
-            var patient = await _context.Patients.FindAsync(createPatientFile.PatientId);
+            var patient = await _context.Patients.Where(x => x.Id == createPatientFile.PatientId && x.Creator.Id == userId).FirstOrDefaultAsync();
             if (patient == null)
                 return null;
 
@@ -136,7 +145,7 @@ namespace PsychologyAssistant.Repositories
                 User = user,
                 CreatedAt = DateTime.Now,
                 Summary = "empty",
-                DiagnosisId = -1,
+                DiagnosisId = null,
                 Diagnosis = null,
                 DiagnosisAdded = null,
                 Status = Enums.PatientFileStatus.Open,
@@ -171,9 +180,14 @@ namespace PsychologyAssistant.Repositories
             return await _context.PatientFiles.Select(x => x.toFileDto()).ToListAsync();
         }
 
-        public async Task<List<PatientFileDto>> GetAllByPatient(int patientId)
+        public async Task<List<PatientFileDto>> GetAllByPatient(int patientId, string userId)
         {
-            return await _context.PatientFiles.Where(x => x.PatientId == patientId).Select(x => x.toFileDto()).ToListAsync();
+            return await _context.PatientFiles
+                .Include(x => x.User)
+                .Include(x => x.Symptoms)
+                .Include(x => x.Sessions).Where(x => x.PatientId == patientId && x.User.Id == userId)
+                .Select(x => x.toFileDto())
+                .ToListAsync();
         }
 
         public async Task<List<PatientFileDto>> GetAllByUser(string userId)

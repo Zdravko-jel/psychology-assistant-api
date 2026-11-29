@@ -43,9 +43,9 @@ namespace PsychologyAssistant.Repositories
             return true;
         }
 
-        public async Task<SessionDto> Create(CreateSessionDto sessionDto)
+        public async Task<SessionDto> Create(CreateSessionDto sessionDto, string userId)
         {
-            var user = await _manager.FindByIdAsync(sessionDto.UserId);
+            var user = await _manager.FindByIdAsync(userId);
             var patient = await _context.Patients.FindAsync(sessionDto.PatientId);
             var session = new Session
             {
@@ -83,17 +83,32 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<List<SessionDto>> GetAll()
         {
-            return await _context.Sessions.Select(x => x.ToDto()).ToListAsync();
+            var sessions = await _context.Sessions.ToListAsync();
+            if (!sessions.Any())
+            {
+                return new List<SessionDto>();
+            }   
+            return sessions.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<List<SessionDto>> GetAllForPatient(int patientId)
         {
-            return await _context.Sessions.Where(x => x.PatientId == patientId).Select(x => x.ToDto()).ToListAsync();
+            var sessions = await _context.Sessions.Where(x => x.PatientId == patientId).Include(x => x.User).Include(x => x.Notes).Include(x => x.Patient).ToListAsync();
+            if (!sessions.Any())
+            {
+                return new List<SessionDto>();
+            }
+            return sessions.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<List<SessionDto>> GetAllForUser(string userId)
         {
-            return await _context.Sessions.Where(x => x.User.Id == userId).Select(x => x.ToDto()).ToListAsync();
+            var sessions = await _context.Sessions.Where(x => x.User.Id == userId).Include(x => x.User).Include(x => x.Notes).Include(x => x.Patient).ToListAsync();
+            if (!sessions.Any())
+            {
+                return new List<SessionDto>();
+            }
+            return sessions.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<SessionDto> GetById(int id)
@@ -108,7 +123,7 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<SessionDto> Update(int id, UpdateSessionDto sessionDto)
         {
-            var session = await _context.Sessions.FindAsync(id);
+            var session = await _context.Sessions.Include(x=>x.Patient).Include(x=>x.User).Include(x=>x.Notes).Where(x=>x.Id == id).FirstOrDefaultAsync();
             if (session == null)
             {
                 return null;

@@ -1,14 +1,20 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using PsychologyAssistant.DTOs.Session;
 using PsychologyAssistant.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace PsychologyAssistant.Controllers
 {
     [ApiController]
     [Route("api/sessions")]
+    [Authorize]
     public class SessionController : ControllerBase
     {
         private readonly ISessionRepo _sessionRepo;
+
+        private string? CurrentUserId => User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         public SessionController(ISessionRepo sessionRepo)
         {
@@ -35,19 +41,22 @@ namespace PsychologyAssistant.Controllers
         [HttpGet("patient/{patientId}")]
         public async Task<IActionResult> GetAllForPatient(int patientId)
         {
-            return Ok(await _sessionRepo.GetAllForPatient(patientId));
+            var sessions = await _sessionRepo.GetAllForPatient(patientId);
+            return Ok(sessions);
         }
 
-        [HttpGet("user/{userId}")]
-        public async Task<IActionResult> GetAllForUser(string userId)
+        [HttpGet("user")]
+        public async Task<IActionResult> GetAllForUser()
         {
-            return Ok(await _sessionRepo.GetAllForUser(userId));
+            if (CurrentUserId is not string userId) return Unauthorized();
+            return Ok(await _sessionRepo.GetAllForUser(CurrentUserId));
         }
 
         [HttpPost("create")]
         public async Task<IActionResult> Create(CreateSessionDto session)
         {
-            var createdSession = await _sessionRepo.Create(session);
+            if (CurrentUserId is not string userId) return Unauthorized();
+            var createdSession = await _sessionRepo.Create(session, userId);
             return CreatedAtAction(nameof(GetById), new { id = createdSession.Id }, createdSession);
         }
 

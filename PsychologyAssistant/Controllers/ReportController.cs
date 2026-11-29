@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using PsychologyAssistant.DTOs.Report;
 using PsychologyAssistant.Interfaces;
 
@@ -6,6 +7,7 @@ namespace PsychologyAssistant.Controllers
 {
     [ApiController]
     [Route("api/report")]
+    [Authorize]
     public class ReportController : ControllerBase
     {
         private readonly IReportRepo _reportRepo;

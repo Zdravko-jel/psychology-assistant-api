@@ -51,13 +51,13 @@ namespace PsychologyAssistant.Migrations
                     b.HasData(
                         new
                         {
-                            Id = "3df7213b-8b5e-4229-8780-cfdaede1640c",
+                            Id = "381556ad-978e-435b-b241-fea48be03521",
                             Name = "Admin",
                             NormalizedName = "ADMIN"
                         },
                         new
                         {
-                            Id = "b4f2b493-f10f-43ec-9249-98cd7deb71ca",
+                            Id = "d9ed038c-ac89-41f0-b1a6-6cf739b9b223",
                             Name = "User",
                             NormalizedName = "USER"
                         });
@@ -399,7 +399,7 @@ namespace PsychologyAssistant.Migrations
                     b.Property<DateTime?>("DiagnosisAdded")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("DiagnosisId")
+                    b.Property<int?>("DiagnosisId")
                         .HasColumnType("int");
 
                     b.Property<string>("MoodLevels")
@@ -707,9 +707,7 @@ namespace PsychologyAssistant.Migrations
                 {
                     b.HasOne("PsychologyAssistant.Models.Diagnosis", "Diagnosis")
                         .WithMany()
-                        .HasForeignKey("DiagnosisId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("DiagnosisId");
 
                     b.HasOne("PsychologyAssistant.Models.Patient", "Patient")
                         .WithMany()
