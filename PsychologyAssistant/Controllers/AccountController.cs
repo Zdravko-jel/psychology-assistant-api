@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PsychologyAssistant.DTOs.Account;
 using PsychologyAssistant.Interfaces;
 using PsychologyAssistant.Models;
+using System.Security.Claims;
 
 namespace PsychologyAssistant.Controllers
 {
@@ -20,6 +22,11 @@ namespace PsychologyAssistant.Controllers
             _userManager = userManager;
             _tokenService = tokenService;
             _signInManager = signInManager;
+        }
+
+        private string GetUserId()
+        {
+            return User.FindFirstValue(ClaimTypes.NameIdentifier);
         }
 
         [HttpPost("register")]
@@ -114,6 +121,96 @@ namespace PsychologyAssistant.Controllers
             {
                 return StatusCode(500, $"Internal server error: {e.Message}");
             }
+        }
+
+        [Authorize]
+        [HttpGet("me")]
+        public async Task<IActionResult> GetMyProfile()
+        {
+            var userId = GetUserId();
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user == null)
+                return NotFound();
+
+            var profile = new ProfileDto
+            {
+                Username = user.UserName,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                BirthDate = user.BirthDate,
+                Specialization = user.Specialization,
+                Gender = user.Gender,
+                PhoneNumber = user.PhoneNumber,
+                LicenceNumber = user.LicenceNumber,
+                OfficeAddress = user.OfficeAddress,
+                WorkingHoursStart = user.WorkingHoursStart,
+                WorkingHoursEnd = user.WorkingHoursEnd
+            };
+
+            return Ok(profile);
+        }
+
+        [Authorize]
+        [HttpPut("me")]
+        public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateProfileDto dto)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user == null)
+                return NotFound();
+
+            var existingEmail = await _userManager.FindByEmailAsync(dto.Email!);
+
+            if (existingEmail != null && existingEmail.Id != userId)
+                return BadRequest("Този имейл вече се използва.");
+
+            user.FirstName = dto.FirstName;
+            user.LastName = dto.LastName;
+            user.Email = dto.Email;
+            user.NormalizedEmail = _userManager.NormalizeEmail(dto.Email);
+            user.BirthDate = dto.BirthDate;
+            user.Specialization = dto.Specialization;
+            user.Gender = dto.Gender;
+            user.PhoneNumber = dto.PhoneNumber;
+            user.LicenceNumber = dto.LicenceNumber;
+            user.OfficeAddress = dto.OfficeAddress;
+            user.WorkingHoursStart = dto.WorkingHoursStart;
+            user.WorkingHoursEnd = dto.WorkingHoursEnd;
+
+            var result = await _userManager.UpdateAsync(user);
+
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            return Ok(new ProfileDto
+            {
+                Username = user.UserName,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                BirthDate = user.BirthDate,
+                Specialization = user.Specialization,
+                Gender = user.Gender,
+                PhoneNumber = user.PhoneNumber,
+                LicenceNumber = user.LicenceNumber,
+                OfficeAddress = user.OfficeAddress,
+                WorkingHoursStart = user.WorkingHoursStart,
+                WorkingHoursEnd = user.WorkingHoursEnd
+            });
         }
     }
 }

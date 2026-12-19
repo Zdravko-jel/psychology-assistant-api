@@ -21,29 +21,44 @@ namespace PsychologyAssistant.Repositories
             _pdfCreator = pdfCreator;   
         }
 
-        public async Task<ReportDto> Create(CreateReportDto reportDto)
+        public async Task<ReportDto> Create(string userId)
         {
-            var user = await _manager.FindByIdAsync(reportDto.UserId);
+            var user = await _manager.FindByIdAsync(userId);
             if (user == null)
                 return null;
 
-            var date = DateTime.Now;
-            if (date.Month == 1)
-            {
-                date.AddMonths(-1);
-                date.AddYears(-1);
-            }
-            else
-            {
-                date.AddMonths(-1);
-            }
+            var currentMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var periodStart = currentMonth.AddMonths(-1);
+            var periodEnd = currentMonth;
 
-            var patients = await _context.Patients.Where(x => x.CreatedAt >= date).ToListAsync();
-            var diagnoses = await _context.PatientFiles.Where(x => x.DiagnosisAdded >= date).ToListAsync();
-            var closedFiles = await _context.PatientFiles.Where(x => x.ClosedOn >= date).ToListAsync();
-            var sessions = await _context.Sessions.Where(x => x.BeginDateTime >= date).ToListAsync();
+            var patients = await _context.Patients
+                .Where(x =>
+                    x.Creator.Id == userId &&
+                    x.CreatedAt >= periodStart &&
+                    x.CreatedAt < periodEnd)
+                .ToListAsync();
+            var diagnoses = await _context.PatientFiles
+                .Where(x =>
+                    x.User.Id == userId &&
+                    x.DiagnosisAdded.HasValue &&
+                    x.DiagnosisAdded >= periodStart &&
+                    x.DiagnosisAdded < periodEnd)
+                .ToListAsync();
+            var closedFiles = await _context.PatientFiles
+                .Where(x =>
+                    x.User.Id == userId &&
+                    x.ClosedOn.HasValue &&
+                    x.ClosedOn >= periodStart &&
+                    x.ClosedOn < periodEnd)
+                .ToListAsync();
+            var sessions = await _context.Sessions
+                .Where(x =>
+                    x.User.Id == userId &&
+                    x.BeginDateTime >= periodStart &&
+                    x.BeginDateTime < periodEnd)
+                .ToListAsync();
 
-            var report = await _pdfCreator.CreatePdf(user, patients, diagnoses, sessions, closedFiles);
+            var report = await _pdfCreator.CreatePdf(user, patients, diagnoses, sessions, closedFiles, periodStart, periodEnd);
 
             if (report == null)
                 return null;
@@ -53,20 +68,14 @@ namespace PsychologyAssistant.Repositories
 
             return report.ToReportDto();
         }
-
-        public async Task<List<ReportDto>> GetAll()
-        {
-            return await _context.Reports.Select(x => x.ToReportDto()).ToListAsync();
-        }
-
         public async Task<List<ReportDto>> GetAllForUser(string userId)
         {
             return await _context.Reports.Where(x=>x.UserId == userId).Select(x => x.ToReportDto()).ToListAsync();
         }
 
-        public async Task<MonthlyReport> GetById(int id)
+        public async Task<MonthlyReport> GetById(int id, string userId)
         {
-            var document = await _context.Reports.FirstOrDefaultAsync(x => x.Id == id);
+            var document = await _context.Reports.FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId);
             if (document == null)
                 return null;
 

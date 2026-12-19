@@ -83,5 +83,26 @@ namespace PsychologyAssistant.Controllers
                 return NotFound("No documents found matching the search criteria.");
             return Ok(documents);
         }
+
+        [HttpGet]
+        [Route("{id:guid}/view")]
+        public async Task<IActionResult> ViewDocument([FromRoute] Guid id)
+        {
+            var document = await _documentRepo.GetDocumentFileAsync(id);
+
+            if (document == null)
+                return NotFound("Document not found.");
+
+            if (string.IsNullOrWhiteSpace(document.FilePath) || !System.IO.File.Exists(document.FilePath))
+                return NotFound("File not found on server.");
+
+            var contentType = string.IsNullOrWhiteSpace(document.ContentType) ? "application/octet-stream" : document.ContentType;
+
+            return PhysicalFile(
+                document.FilePath,
+                contentType,
+                enableRangeProcessing: true
+            );
+        }
     }
 }

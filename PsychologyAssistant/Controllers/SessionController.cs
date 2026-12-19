@@ -63,6 +63,17 @@ namespace PsychologyAssistant.Controllers
         [HttpPut("update/{id}")]
         public async Task<IActionResult> Update(int id, UpdateSessionDto session)
         {
+            var existingSession = await _sessionRepo.GetById(id);
+            if (existingSession == null)
+            {
+                return NotFound();
+            }
+
+            if (existingSession.EndDateTime <= DateTime.Now)
+            {
+                return Conflict(new { message = "Сесията е приключила и повече не може да бъде редактирана." });
+            }
+
             var updatedSession = await _sessionRepo.Update(id, session);
             if (updatedSession == null)
             {
@@ -85,6 +96,12 @@ namespace PsychologyAssistant.Controllers
         [HttpPut("addnote/{id}")]
         public async Task<IActionResult> AddNote(int id, SessionNoteDto note)
         {
+            var existingSession = await _sessionRepo.GetById(id);
+            if (existingSession == null) return NotFound();
+            // Бележки не могат да се прикачват към сесия след нейния край.
+            if (existingSession.EndDateTime <= DateTime.Now)
+                return Conflict(new { message = "Сесията е приключила и повече не могат да се добавят бележки." });
+
             var updatedSession = await _sessionRepo.AddNote(id, note.NoteId);
             if (!updatedSession)
             {

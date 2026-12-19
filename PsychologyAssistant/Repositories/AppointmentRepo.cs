@@ -57,14 +57,21 @@ namespace PsychologyAssistant.Repositories
             return newAppointment.ToDto();
         }
 
-        public async Task<List<AppointmentDto>> GetAllAsync()
+        public async Task<List<AppointmentDto>> GetAllAsync(string userid)
         {
-            return await _context.Appointments.Select(x => x.ToDto()).ToListAsync();
+            var apps = await _context.Appointments.Where(x=>x.User.Id == userid).Include(x=>x.Patient).Include(x=>x.User).ToListAsync();
+
+            if (!apps.Any())
+            {
+                return new List<AppointmentDto>();
+            }
+
+            return apps.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<AppointmentDetailDto> GetOneAsync(int id)
         {
-            var appointment = await _context.Appointments.FirstOrDefaultAsync(x => x.Id == id);
+            var appointment = await _context.Appointments.Where(x=>x.Id == id).Include(x=>x.Patient).Include(x=>x.User).FirstOrDefaultAsync();
             if (appointment == null)
             {
                 return null;
@@ -75,7 +82,7 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<AppointmentDto> UpdateAsync(int id, UpdateAppointmentDto appointmentDto)
         {
-            var app = await _context.Appointments.FirstOrDefaultAsync(x => x.Id == id);
+            var app = await _context.Appointments.Where(x => x.Id == id).Include(x => x.Patient).Include(x => x.User).FirstOrDefaultAsync();
             if (app == null)
             {
                 return null;
@@ -95,6 +102,11 @@ namespace PsychologyAssistant.Repositories
                 {
                     await _emailSender.SendEmailAsync(app.Patient, "Appointment Status Updated", $"Hello, the status of your appointment scheduled for {app.BeginDateTime} has been updated to {app.Status}");
                 }
+            }
+
+            if (app.Status == AppointmentStatus.Cancelled)
+            {
+                _context.Appointments.Remove(app);
             }
 
             await _context.SaveChangesAsync();

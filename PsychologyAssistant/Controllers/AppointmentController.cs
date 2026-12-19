@@ -14,6 +14,7 @@ namespace PsychologyAssistant.Controllers
     public class AppointmentController : ControllerBase
     {
         private readonly IAppointmentRepo _appointmentRepo;
+        private string? CurrentUserId => User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         public AppointmentController(IAppointmentRepo appointmentRepo)
         {
@@ -23,13 +24,15 @@ namespace PsychologyAssistant.Controllers
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var appointments = await _appointmentRepo.GetAllAsync();
+            if (CurrentUserId is not string userId) return Unauthorized();
+            var appointments = await _appointmentRepo.GetAllAsync(CurrentUserId);
             return Ok(appointments);
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetOne(int id)
         {
+            if (CurrentUserId is not string userId) return Unauthorized();
             var appointment = await _appointmentRepo.GetOneAsync(id);
             if (appointment == null)
             {
@@ -41,6 +44,7 @@ namespace PsychologyAssistant.Controllers
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] CreateAppointmentDto appointment)
         {
+            if (CurrentUserId is not string userId) return Unauthorized();
             var createdAppointment = await _appointmentRepo.CreateAsync(appointment);
             return CreatedAtAction(nameof(GetOne), new { id = createdAppointment.Id }, createdAppointment);
         }
@@ -48,6 +52,7 @@ namespace PsychologyAssistant.Controllers
         [HttpPut("update/{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateAppointmentDto appointmentDto)
         {
+            if (CurrentUserId is not string userId) return Unauthorized();
             var updatedAppointment = await _appointmentRepo.UpdateAsync(id, appointmentDto);
             if (updatedAppointment == null)
             {
@@ -59,6 +64,7 @@ namespace PsychologyAssistant.Controllers
         [HttpPut("addnote/{id}")]
         public async Task<IActionResult> AddNote(int id, [FromBody] AddNoteDto noteDto)
         {
+            if (CurrentUserId is not string userId) return Unauthorized();
             var result = await _appointmentRepo.AddNote(id, noteDto);
             if (!result)
             {

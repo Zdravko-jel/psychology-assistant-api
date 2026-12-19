@@ -12,5 +12,6 @@ namespace PsychologyAssistant.Interfaces
         Task<DocumentDto> CreateAsync(IFormFile formFile, Guid documentId, string storedFileName, string filePath);
         Task<bool> DeleteAsync(Guid id);
         Task<List<DocumentDto>> SearchDocument(DocumentSearchDto documentSearchDto);
+        Task<Document> GetDocumentFileAsync(Guid id);
     }
 }

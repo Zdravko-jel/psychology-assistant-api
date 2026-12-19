@@ -177,27 +177,51 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<List<PatientFileDto>> GetAll()
         {
-            return await _context.PatientFiles.Select(x => x.toFileDto()).ToListAsync();
+            return await _context.PatientFiles
+                .Include(x=>x.Patient)
+                .Include(x=>x.User)
+                .Include(x=>x.Sessions)
+                .Include(x=>x.Symptoms)
+                .Include(x=>x.Diagnosis)
+                .Select(x => x.toFileDto()).ToListAsync();
         }
 
         public async Task<List<PatientFileDto>> GetAllByPatient(int patientId, string userId)
         {
             return await _context.PatientFiles
+                .Include(x => x.Patient)
                 .Include(x => x.User)
+                .Include(x => x.Sessions)
+                .ThenInclude(x => x.Notes)
                 .Include(x => x.Symptoms)
-                .Include(x => x.Sessions).Where(x => x.PatientId == patientId && x.User.Id == userId)
+                .Include(x => x.Diagnosis)
+                .Where(x => x.PatientId == patientId && x.User.Id == userId)
                 .Select(x => x.toFileDto())
                 .ToListAsync();
         }
 
         public async Task<List<PatientFileDto>> GetAllByUser(string userId)
         {
-            return await _context.PatientFiles.Where(x => x.User.Id == userId).Select(x => x.toFileDto()).ToListAsync();
+            return await _context.PatientFiles
+                .Include(x => x.Patient)
+                .Include(x => x.User)
+                .Include(x => x.Sessions)
+                .Include(x => x.Symptoms)
+                .Include(x => x.Diagnosis)
+                .Where(x => x.User.Id == userId)
+                .Select(x => x.toFileDto())
+                .ToListAsync();
         }
 
         public async Task<PatientFileDto> GetById(int id)
         {
-            var file = await _context.PatientFiles.FindAsync(id);
+            var file = await _context.PatientFiles
+                .Include(x => x.Patient)
+                .Include(x => x.User)
+                .Include(x => x.Sessions)
+                .Include(x => x.Symptoms)
+                .Include(x => x.Diagnosis)
+                .Where(x => x.Id == id).FirstOrDefaultAsync();
             if (file == null)
             {
                 return null;
@@ -207,7 +231,13 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<bool> RemoveSymptomToFile(int id, UpdatePatientFileDto patientFileDto)
         {
-            var file = await _context.PatientFiles.FindAsync(id);
+            var file = await _context.PatientFiles
+                .Include(x => x.Patient)
+                .Include(x => x.User)
+                .Include(x => x.Sessions)
+                .Include(x => x.Symptoms)
+                .Include(x => x.Diagnosis)
+                .Where(x => x.Id == id).FirstOrDefaultAsync();
             if (file == null)
                 return false;
 

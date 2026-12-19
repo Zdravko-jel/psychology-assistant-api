@@ -88,5 +88,10 @@ namespace PsychologyAssistant.Repositories
                 return await query.Select(x => x.ToDocumentDto()).ToListAsync();
             }
         }
+
+        public async Task<Document> GetDocumentFileAsync(Guid id)
+        {
+            return await _context.Documents.FirstOrDefaultAsync(d => d.Id == id);
+        }
     }
 }

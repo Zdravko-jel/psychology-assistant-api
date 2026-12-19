@@ -70,7 +70,7 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<bool> Delete(int id)
         {
-            var session = await _context.Sessions.FindAsync(id);
+            var session = await _context.Sessions.Include(x => x.User).Include(x => x.Patient).Include(x => x.Notes).Where(x => x.Id == id).FirstOrDefaultAsync();
             if (session == null)
             {
                 return false;
@@ -83,7 +83,7 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<List<SessionDto>> GetAll()
         {
-            var sessions = await _context.Sessions.ToListAsync();
+            var sessions = await _context.Sessions.Include(x => x.User).Include(x => x.Patient).Include(x => x.Notes).ToListAsync();
             if (!sessions.Any())
             {
                 return new List<SessionDto>();
@@ -93,7 +93,7 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<List<SessionDto>> GetAllForPatient(int patientId)
         {
-            var sessions = await _context.Sessions.Where(x => x.PatientId == patientId).Include(x => x.User).Include(x => x.Notes).Include(x => x.Patient).ToListAsync();
+            var sessions = await _context.Sessions.Where(x => x.PatientId == patientId).Include(x => x.User).Include(x => x.Patient).Include(x => x.Notes).ToListAsync();
             if (!sessions.Any())
             {
                 return new List<SessionDto>();
@@ -103,7 +103,7 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<List<SessionDto>> GetAllForUser(string userId)
         {
-            var sessions = await _context.Sessions.Where(x => x.User.Id == userId).Include(x => x.User).Include(x => x.Notes).Include(x => x.Patient).ToListAsync();
+            var sessions = await _context.Sessions.Where(x => x.User.Id == userId).Include(x => x.User).Include(x => x.Patient).Include(x => x.Notes).ToListAsync();
             if (!sessions.Any())
             {
                 return new List<SessionDto>();
@@ -113,7 +113,7 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<SessionDto> GetById(int id)
         {
-            var session = await _context.Sessions.FindAsync(id);
+            var session = await _context.Sessions.Where(x => x.Id == id).Include(x => x.User).Include(x => x.Patient).Include(x => x.Notes).FirstOrDefaultAsync();
             if (session == null)
             {
                 return null;
@@ -123,7 +123,7 @@ namespace PsychologyAssistant.Repositories
 
         public async Task<SessionDto> Update(int id, UpdateSessionDto sessionDto)
         {
-            var session = await _context.Sessions.Include(x=>x.Patient).Include(x=>x.User).Include(x=>x.Notes).Where(x=>x.Id == id).FirstOrDefaultAsync();
+            var session = await _context.Sessions.Where(x => x.Id == id).Include(x => x.User).Include(x=>x.Patient).Include(x=>x.Notes).FirstOrDefaultAsync();
             if (session == null)
             {
                 return null;

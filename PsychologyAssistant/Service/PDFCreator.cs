@@ -13,15 +13,15 @@ namespace PsychologyAssistant.Service
         public PDFCreator(IChartService chartService)
         {
             _chartService = chartService;
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
         }
 
-        public async Task<MonthlyReport> CreatePdf(User user, List<Patient> patients, List<PatientFile> diagnoses, List<Session> sessions, List<PatientFile> closedFiles)
+        public async Task<MonthlyReport> CreatePdf(User user, List<Patient> patients, List<PatientFile> diagnoses, List<Session> sessions, List<PatientFile> closedFiles, DateTime periodStart, DateTime periodEnd)
         {
-            var date = DateTime.Now.AddMonths(-1);
-            var month = date.Month;
-            var year = date.Year;
+            var month = periodStart.Month;
+            var year = periodStart.Year;
 
-            var daysInMonth = DateTime.DaysInMonth(year, month);
+            var daysInMonth = (periodEnd.Date - periodStart.Date).Days;
 
             var patientData = patients.GroupBy(x => x.CreatedAt.Date).Select(x => new { Date = x.Key, Count = x.Count() }).OrderBy(x => x.Date).ToList();
             var patientPerDay = Enumerable
@@ -130,7 +130,7 @@ namespace PsychologyAssistant.Service
 
             Directory.CreateDirectory(reportDirectory);
 
-            var fileName = $"report-{year}-{month:D2}.pdf";
+            var fileName = $"report-{year}-{month:D2}-{Guid.NewGuid()}.pdf";
             var filePath = Path.Combine(reportDirectory, fileName);
 
             await File.WriteAllBytesAsync(filePath, pdf);

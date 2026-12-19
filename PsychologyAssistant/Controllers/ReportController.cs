@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using PsychologyAssistant.DTOs.Report;
 using PsychologyAssistant.Interfaces;
+using System.Security.Claims;
 
 namespace PsychologyAssistant.Controllers
 {
@@ -17,37 +18,42 @@ namespace PsychologyAssistant.Controllers
             _reportRepo = reportRepo;
         }
 
+        private string GetCurrentUserId()
+        {
+            return User.FindFirstValue(ClaimTypes.NameIdentifier);
+        }
+
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var reports = await _reportRepo.GetAll();
-            if (reports == null)
-                return BadRequest();
-            return Ok(reports);
-        }
+            var userId = GetCurrentUserId();
 
-        [HttpGet("byuser/{id}")]
-        public async Task<IActionResult> GetByUser(string id)
-        {
-            var reports = await _reportRepo.GetAllForUser(id);
-            if (reports == null)
-                return BadRequest();
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var reports = await _reportRepo.GetAllForUser(userId);
+
             return Ok(reports);
         }
 
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var report = await _reportRepo.GetById(id);
+            var userId = GetCurrentUserId();
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var report = await _reportRepo.GetById(id, userId);
+
             if (report == null)
                 return NotFound();
 
-            var path = Path.Combine(Directory.GetCurrentDirectory(), report.storedFileName);
-
-            if (!System.IO.File.Exists(path))
+            if (string.IsNullOrWhiteSpace(report.storedFileName) ||
+                !System.IO.File.Exists(report.storedFileName))
                 return NotFound();
 
-            var stream = System.IO.File.OpenRead(path);
+            var stream = System.IO.File.OpenRead(report.storedFileName);
 
             return File(stream, "application/pdf", report.FileName);
         }
@@ -55,9 +61,15 @@ namespace PsychologyAssistant.Controllers
         [HttpPost("create")]
         public async Task<IActionResult> Create(CreateReportDto createReportDto)
         {
-            var report = await _reportRepo.Create(createReportDto);
+            var userId = GetCurrentUserId();
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var report = await _reportRepo.Create(userId);
+
             if (report == null)
-                return NotFound();
+                return BadRequest("Report could not be generated.");
 
             return Ok(report);
         }
